@@ -1,0 +1,2125 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WhatToMine API (unofficial)",
+    "version": "1.0.0",
+    "description": "Derived from the supplied API documentation; undocumented behavior is not guaranteed.\n\n**Authentication**\n\nEvery endpoint requires a WhatToMine API token. Send `Authorization: Token <your_api_token>` in the request header (preferred), or pass the token in the `api_token` query parameter."
+  },
+  "servers": [
+    {
+      "url": "https://whattomine.com/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "TokenHeader": []
+    },
+    {
+      "TokenQuery": []
+    }
+  ],
+  "paths": {
+    "/algorithms": {
+      "get": {
+        "operationId": "algorithms",
+        "description": "Retrieve the supported mining algorithms and their calculation parameter names.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Algorithm"
+                  }
+                },
+                "example": [
+                  {
+                    "name": "Aion",
+                    "param_name": "eqa"
+                  },
+                  {
+                    "name": "Argon2d-NIM",
+                    "param_name": "a2n"
+                  },
+                  {
+                    "name": "Autolykos",
+                    "param_name": "al"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/asics": {
+      "get": {
+        "operationId": "asics",
+        "description": "Retrieve available stock ASIC miners and their mining algorithm performance. Discontinued ASICs are excluded; variants may share a manufacturer and model.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ASIC"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "Antminer S19 XP",
+                    "manufacturer": "Bitmain",
+                    "model": "Antminer S19 XP",
+                    "variant": null,
+                    "release_date": "2022-03-15",
+                    "algorithms": [
+                      {
+                        "name": "SHA-256",
+                        "hashrate": 140000000000000,
+                        "power": 3010
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/asics/{id}/history": {
+      "get": {
+        "operationId": "asic_history",
+        "description": "Retrieve daily mining revenue history for the specified stock hardware. A paid subscription is required.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RevenueHistoryEntry"
+                  }
+                },
+                "example": [
+                  {
+                    "coin": {
+                      "id": 1,
+                      "tag": "BTC"
+                    },
+                    "date": "2023-12-01",
+                    "revenue24_btc": "0.00312456",
+                    "revenue24_usd": "128.75"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID of the coin, NiceHash entry, or stock hardware item, as appropriate for this endpoint."
+          },
+          {
+            "name": "coin_tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Show history for this coin tag instead of the highest daily revenue coin."
+          }
+        ]
+      }
+    },
+    "/calculate": {
+      "get": {
+        "operationId": "calculate_get",
+        "description": "Calculate mining profitability using shorthand query parameters. Dynamic algorithm parameters use {algorithm}={power}|{hashrate}{unit}|{fee}; the algorithm fee is optional and overrides the global fee.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalculationResult"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "tag": "BTC",
+                    "name": "Bitcoin",
+                    "estimated_rewards": "0.03116",
+                    "estimated_rewards24": "0.02996",
+                    "btc_revenue": "0.03115865",
+                    "btc_revenue24": "0.02996024",
+                    "revenue": "121.18",
+                    "revenue24": "116.52",
+                    "profit": "112.78",
+                    "profit24": "108.12"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        },
+        "parameters": [
+          {
+            "name": "cost",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Electricity cost."
+          },
+          {
+            "name": "fee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Global pool fee percentage. When omitted, each coin's default fee applies unless an algorithm fee is supplied."
+          }
+        ]
+      },
+      "post": {
+        "operationId": "calculate_post",
+        "description": "Calculate mining profitability using algorithm settings. Per-algorithm fee overrides the global fee; omitted fees use the coin default.",
+        "responses": {
+          "200": {
+            "description": "Profitability results. Live SHA-256 requests with fees of -1 or 101 returned HTTP 200 at both the global and algorithm levels. At 101, rewards and revenue were zero. At -1, results were consistent with a 0% fee. The documented input range is 0 through 100.",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalculationResult"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "tag": "BTC",
+                    "name": "Bitcoin",
+                    "estimated_rewards": "0.03116",
+                    "estimated_rewards24": "0.02996",
+                    "btc_revenue": "0.03115865",
+                    "btc_revenue24": "0.02996024",
+                    "revenue": "121.18",
+                    "revenue24": "116.52",
+                    "profit": "112.78",
+                    "profit24": "108.12"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Electricity cost, optional pool fee, and mining algorithm settings.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculationRequest"
+              },
+              "example": {
+                "cost": 0.1,
+                "fee": 1,
+                "settings": [
+                  {
+                    "algorithm": "sha256",
+                    "power": 3500,
+                    "hashrate": 110000000000000,
+                    "fee": 0.5
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/coins": {
+      "get": {
+        "operationId": "coins",
+        "description": "Retrieve active coins, current network statistics, default fees, and exchange rates.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Coin"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 57,
+                    "tag": "ALPH",
+                    "name": "Alephium",
+                    "algorithm": "Blake3",
+                    "algo_param_name": "b3",
+                    "lagging": false,
+                    "testing": false,
+                    "default_fee": 1.0,
+                    "last_update": "2018-12-17T10:37:01.000Z",
+                    "nethash": 877038100746891,
+                    "last_block": 1451338,
+                    "difficulty": 3508152402987565.0,
+                    "difficulty24": 3808152402987565.0,
+                    "difficulty3": 3608152402987565.0,
+                    "difficulty7": 3308152402987565.0,
+                    "difficulty14": 3408152402987565.0,
+                    "difficulty30": 3708152402987565.0,
+                    "exchanges": [
+                      {
+                        "name": "Poloniex",
+                        "last_update": "2018-12-17T10:37:01.000Z",
+                        "price": 2.5e-05,
+                        "price24": 2.5e-05,
+                        "price3": 2.5e-05,
+                        "price7": 2.5e-05,
+                        "price14": 2.5e-05,
+                        "price30": 2.5e-05,
+                        "volume": 1.0
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/coins/{id}/stats_history": {
+      "get": {
+        "operationId": "coin_stats_history",
+        "description": "Retrieve daily network difficulty and raw network hashrate for a coin. Business subscription required. Dates outside the available range are clamped by the server.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoinStatsHistory"
+                },
+                "example": {
+                  "coin": {
+                    "id": 1,
+                    "tag": "BTC",
+                    "name": "Bitcoin"
+                  },
+                  "min_date": "2018-12-17",
+                  "max_date": "2025-12-31",
+                  "start_date": "2025-12-01",
+                  "end_date": "2025-12-31",
+                  "data": [
+                    {
+                      "date": "2025-12-01",
+                      "difficulty": "123456789012345.0",
+                      "nethash": "640000000000000000000.0"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          },
+          "402": {
+            "$ref": "#/components/responses/BusinessSubscriptionRequired"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID of the coin, NiceHash entry, or stock hardware item, as appropriate for this endpoint."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "First date requested, in YYYY-MM-DD format; defaults to 30 days ago."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Last date requested, in YYYY-MM-DD format; defaults to yesterday."
+          }
+        ]
+      }
+    },
+    "/custom_asics": {
+      "get": {
+        "operationId": "custom_asics",
+        "description": "Retrieve custom ASICs owned by the API token account. IDs are separate from stock ASIC IDs; history is unavailable.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomASIC"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 7,
+                    "name": "Antminer S19 XP (custom)",
+                    "manufacturer": "Bitmain",
+                    "based_on_asic_id": 1,
+                    "algorithms": [
+                      {
+                        "name": "SHA-256",
+                        "hashrate": "141500000000000.0",
+                        "power": 2950
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/custom_gpus": {
+      "get": {
+        "operationId": "custom_gpus",
+        "description": "Retrieve custom GPUs owned by the API token account and algorithms with a hashrate set. IDs are separate from stock GPU IDs; history is unavailable.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomGPU"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 12,
+                    "name": "RTX 4090 undervolted",
+                    "manufacturer": "NVIDIA",
+                    "algorithms": [
+                      {
+                        "name": "KawPow",
+                        "hashrate": "60000000.0",
+                        "power": 300
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/gpus": {
+      "get": {
+        "operationId": "gpus",
+        "description": "Retrieve available stock GPUs and their mining algorithm performance.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GPU"
+                  }
+                },
+                "example": [
+                  {
+                    "id": 1,
+                    "name": "NVIDIA GeForce RTX 4090",
+                    "release_date": "2022-10-12",
+                    "algorithms": [
+                      {
+                        "name": "Ethash",
+                        "hashrate": 125000000,
+                        "power": 350
+                      },
+                      {
+                        "name": "KawPow",
+                        "hashrate": 62000000,
+                        "power": 370
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/gpus/{id}/history": {
+      "get": {
+        "operationId": "gpu_history",
+        "description": "Retrieve daily mining revenue history for the specified stock hardware. A paid subscription is required.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RevenueHistoryEntry"
+                  }
+                },
+                "example": [
+                  {
+                    "coin": {
+                      "id": 151,
+                      "tag": "ETH"
+                    },
+                    "date": "2023-12-01",
+                    "revenue24_btc": "0.00045123",
+                    "revenue24_usd": "18.45"
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID of the coin, NiceHash entry, or stock hardware item, as appropriate for this endpoint."
+          },
+          {
+            "name": "coin_tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Show history for this coin tag instead of the highest daily revenue coin."
+          }
+        ]
+      }
+    },
+    "/nicehash/{id}/stats_history": {
+      "get": {
+        "operationId": "nicehash_stats_history",
+        "description": "Retrieve daily 24-hour average NiceHash speed and price for a NiceHash calculation entry. Business subscription required. Dates outside the available range are clamped by the server.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Used": {
+                "$ref": "#/components/headers/X-RateLimit-Used"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NiceHashStatsHistory"
+                },
+                "example": {
+                  "coin": {
+                    "id": 1,
+                    "tag": "NICEHASH",
+                    "name": "Nicehash-Scrypt",
+                    "algorithm": "Scrypt"
+                  },
+                  "min_date": "2015-08-22",
+                  "max_date": "2025-12-31",
+                  "start_date": "2025-12-01",
+                  "end_date": "2025-12-31",
+                  "data": [
+                    {
+                      "date": "2025-12-01",
+                      "speed": "206599810318151.8",
+                      "price": "0.0058137657488597835"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          },
+          "402": {
+            "$ref": "#/components/responses/BusinessSubscriptionRequired"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID of the coin, NiceHash entry, or stock hardware item, as appropriate for this endpoint."
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "First date requested, in YYYY-MM-DD format; defaults to 30 days ago."
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Last date requested, in YYYY-MM-DD format; defaults to yesterday."
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "TokenHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Value: Token <api token>."
+      },
+      "TokenQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "api_token"
+      }
+    },
+    "headers": {
+      "X-RateLimit-Limit": {
+        "description": "Monthly request limit",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 10000
+      },
+      "X-RateLimit-Used": {
+        "description": "Requests used this month",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 150
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Requests remaining this month",
+        "schema": {
+          "type": "integer"
+        },
+        "example": 9850
+      }
+    },
+    "schemas": {
+      "Algorithm": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "param_name": {
+            "title": "Param Name",
+            "type": "string",
+            "description": "Algorithm identifier used in calculation requests."
+          }
+        },
+        "required": [
+          "name",
+          "param_name"
+        ],
+        "title": "Algorithm",
+        "type": "object",
+        "description": "A supported mining algorithm and its calculation parameter name."
+      },
+      "AlgorithmSetting": {
+        "properties": {
+          "algorithm": {
+            "minLength": 1,
+            "title": "Algorithm",
+            "type": "string",
+            "description": "Mining algorithm name or calculation identifier, depending on the endpoint."
+          },
+          "power": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Power consumption in watts."
+          },
+          "hashrate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Hashrate in hashes per second."
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pool fee percentage, from 0 to 100."
+          }
+        },
+        "required": [
+          "algorithm",
+          "power",
+          "hashrate"
+        ],
+        "title": "AlgorithmSetting",
+        "type": "object",
+        "description": "Mining performance settings for one algorithm."
+      },
+      "CalculationRequest": {
+        "properties": {
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/AlgorithmSetting"
+            },
+            "minItems": 1,
+            "title": "Settings",
+            "type": "array",
+            "description": "Per-algorithm mining settings; an algorithm fee overrides the global fee."
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Electricity cost."
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pool fee percentage, from 0 to 100."
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "title": "CalculationRequest",
+        "type": "object",
+        "description": "Inputs for a profitability calculation."
+      },
+      "CalculationResult": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string",
+            "description": "Coin or NiceHash ticker."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "estimated_rewards": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Estimated Rewards",
+            "description": "Estimated mining rewards."
+          },
+          "estimated_rewards24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Estimated Rewards24",
+            "description": "24-hour estimated mining rewards."
+          },
+          "btc_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Btc Revenue",
+            "description": "Estimated revenue in BTC."
+          },
+          "btc_revenue24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Btc Revenue24",
+            "description": "24-hour estimated revenue in BTC."
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Revenue",
+            "description": "Estimated revenue."
+          },
+          "revenue24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Revenue24",
+            "description": "24-hour estimated revenue."
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Profit",
+            "description": "Estimated profit."
+          },
+          "profit24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Profit24",
+            "description": "24-hour estimated profit."
+          }
+        },
+        "required": [
+          "id",
+          "tag",
+          "name",
+          "estimated_rewards",
+          "estimated_rewards24",
+          "btc_revenue",
+          "btc_revenue24",
+          "revenue",
+          "revenue24",
+          "profit",
+          "profit24"
+        ],
+        "title": "CalculationResult",
+        "type": "object",
+        "description": "Profitability metrics for a calculated coin or NiceHash entry."
+      },
+      "Exchange": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "last_update": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Update",
+            "description": "Timestamp of the most recent update."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price",
+            "description": "Exchange price, or NiceHash price in BTC per day for a NiceHash observation."
+          },
+          "price24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price24",
+            "description": "Exchange price for the 24 period reported by the API."
+          },
+          "price3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price3",
+            "description": "Exchange price for the 3 period reported by the API."
+          },
+          "price7": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price7",
+            "description": "Exchange price for the 7 period reported by the API."
+          },
+          "price14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price14",
+            "description": "Exchange price for the 14 period reported by the API."
+          },
+          "price30": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price30",
+            "description": "Exchange price for the 30 period reported by the API."
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Volume",
+            "description": "Exchange volume."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Exchange",
+        "type": "object",
+        "description": "Exchange prices and volume for a coin."
+      },
+      "Coin": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string",
+            "description": "Coin or NiceHash ticker."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Algorithm",
+            "description": "Mining algorithm name or calculation identifier, depending on the endpoint."
+          },
+          "algo_param_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Algo Param Name",
+            "description": "Algorithm identifier used in calculation requests."
+          },
+          "lagging": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lagging",
+            "description": "Whether the coin is marked as lagging."
+          },
+          "testing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Testing",
+            "description": "Whether the coin is marked as testing."
+          },
+          "default_fee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Default Fee",
+            "description": "Default fee percentage derived from coin luck and orphan rate, used when no fee is supplied."
+          },
+          "last_update": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Update",
+            "description": "Timestamp of the most recent update."
+          },
+          "nethash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nethash",
+            "description": "Network hashrate in raw hashes per second."
+          },
+          "last_block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Block",
+            "description": "Most recent block number."
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty",
+            "description": "Network difficulty."
+          },
+          "difficulty24": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty24",
+            "description": "Network difficulty for the 24 period reported by the API."
+          },
+          "difficulty3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty3",
+            "description": "Network difficulty for the 3 period reported by the API."
+          },
+          "difficulty7": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty7",
+            "description": "Network difficulty for the 7 period reported by the API."
+          },
+          "difficulty14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty14",
+            "description": "Network difficulty for the 14 period reported by the API."
+          },
+          "difficulty30": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Difficulty30",
+            "description": "Network difficulty for the 30 period reported by the API."
+          },
+          "exchanges": {
+            "items": {
+              "$ref": "#/components/schemas/Exchange"
+            },
+            "title": "Exchanges",
+            "type": "array",
+            "description": "Exchange price and volume data."
+          }
+        },
+        "required": [
+          "id",
+          "tag",
+          "name"
+        ],
+        "title": "Coin",
+        "type": "object",
+        "description": "An active coin with network statistics and exchange rates."
+      },
+      "HardwareAlgorithm": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "hashrate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Hashrate",
+            "description": "Hashrate in hashes per second."
+          },
+          "power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Power",
+            "description": "Power consumption in watts."
+          }
+        },
+        "required": [
+          "name",
+          "hashrate",
+          "power"
+        ],
+        "title": "HardwareAlgorithm",
+        "type": "object",
+        "description": "Mining performance of a hardware item for an algorithm."
+      },
+      "GPU": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Release Date",
+            "description": "Hardware release date."
+          },
+          "algorithms": {
+            "items": {
+              "$ref": "#/components/schemas/HardwareAlgorithm"
+            },
+            "title": "Algorithms",
+            "type": "array",
+            "description": "Supported or configured mining algorithm performance."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "algorithms"
+        ],
+        "title": "GPU",
+        "type": "object",
+        "description": "A stock GPU and its supported algorithm performance."
+      },
+      "ASIC": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Release Date",
+            "description": "Hardware release date."
+          },
+          "algorithms": {
+            "items": {
+              "$ref": "#/components/schemas/HardwareAlgorithm"
+            },
+            "title": "Algorithms",
+            "type": "array",
+            "description": "Supported or configured mining algorithm performance."
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Manufacturer",
+            "description": "Hardware manufacturer."
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model",
+            "description": "Hardware model."
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Variant",
+            "description": "Hardware variant, if present."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "algorithms"
+        ],
+        "title": "ASIC",
+        "type": "object",
+        "description": "A stock ASIC miner and its supported algorithm performance."
+      },
+      "CustomGPU": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Manufacturer",
+            "description": "Hardware manufacturer."
+          },
+          "algorithms": {
+            "items": {
+              "$ref": "#/components/schemas/HardwareAlgorithm"
+            },
+            "title": "Algorithms",
+            "type": "array",
+            "description": "Supported or configured mining algorithm performance."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "algorithms"
+        ],
+        "title": "CustomGPU",
+        "type": "object",
+        "description": "An account-owned custom GPU and its configured algorithm performance."
+      },
+      "CustomASIC": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "description": "Display name."
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Manufacturer",
+            "description": "Hardware manufacturer."
+          },
+          "algorithms": {
+            "items": {
+              "$ref": "#/components/schemas/HardwareAlgorithm"
+            },
+            "title": "Algorithms",
+            "type": "array",
+            "description": "Supported or configured mining algorithm performance."
+          },
+          "based_on_asic_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Based On Asic Id",
+            "description": "Stock ASIC ID used as the basis for this custom ASIC, or null if created from scratch."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "algorithms"
+        ],
+        "title": "CustomASIC",
+        "type": "object",
+        "description": "An account-owned custom ASIC and its configured algorithm performance."
+      },
+      "CoinReference": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "description": "Identifier of this entry."
+          },
+          "tag": {
+            "title": "Tag",
+            "type": "string",
+            "description": "Coin or NiceHash ticker."
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name",
+            "description": "Display name."
+          },
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Algorithm",
+            "description": "Mining algorithm name or calculation identifier, depending on the endpoint."
+          }
+        },
+        "required": [
+          "id",
+          "tag"
+        ],
+        "title": "CoinReference",
+        "type": "object",
+        "description": "Identifying details for a coin or NiceHash entry."
+      },
+      "RevenueHistoryEntry": {
+        "properties": {
+          "coin": {
+            "$ref": "#/components/schemas/CoinReference",
+            "description": "Coin or NiceHash entry associated with these results."
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string",
+            "description": "Date of this daily observation."
+          },
+          "revenue24_btc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Revenue24 Btc",
+            "description": "Daily revenue in BTC."
+          },
+          "revenue24_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Revenue24 Usd",
+            "description": "Daily revenue in USD."
+          }
+        },
+        "required": [
+          "coin",
+          "date",
+          "revenue24_btc",
+          "revenue24_usd"
+        ],
+        "title": "RevenueHistoryEntry",
+        "type": "object",
+        "description": "Daily mining revenue for a hardware item and coin."
+      },
+      "CoinStat": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string",
+            "description": "Date of this daily observation."
+          },
+          "difficulty": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Difficulty",
+            "description": "Network difficulty."
+          },
+          "nethash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Nethash",
+            "description": "Network hashrate in raw hashes per second."
+          }
+        },
+        "required": [
+          "date",
+          "difficulty",
+          "nethash"
+        ],
+        "title": "CoinStat",
+        "type": "object",
+        "description": "Daily network difficulty and hashrate for a coin."
+      },
+      "CoinStatsHistory": {
+        "properties": {
+          "coin": {
+            "$ref": "#/components/schemas/CoinReference",
+            "description": "Coin or NiceHash entry associated with these results."
+          },
+          "min_date": {
+            "format": "date",
+            "title": "Min Date",
+            "type": "string",
+            "description": "Earliest available date."
+          },
+          "max_date": {
+            "format": "date",
+            "title": "Max Date",
+            "type": "string",
+            "description": "Latest available date."
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string",
+            "description": "Start date of the returned range after server clamping."
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string",
+            "description": "End date of the returned range after server clamping."
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CoinStat"
+            },
+            "title": "Data",
+            "type": "array",
+            "description": "Daily observations in the returned range."
+          }
+        },
+        "required": [
+          "coin",
+          "min_date",
+          "max_date",
+          "start_date",
+          "end_date",
+          "data"
+        ],
+        "title": "CoinStatsHistory",
+        "type": "object",
+        "description": "Requested and available date ranges and daily network statistics for a coin."
+      },
+      "NiceHashStat": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string",
+            "description": "Date of this daily observation."
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Speed",
+            "description": "NiceHash 24-hour average speed in raw hashes per second."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ],
+            "title": "Price",
+            "description": "Exchange price, or NiceHash price in BTC per day for a NiceHash observation."
+          }
+        },
+        "required": [
+          "date",
+          "speed",
+          "price"
+        ],
+        "title": "NiceHashStat",
+        "type": "object",
+        "description": "Daily NiceHash average speed and price."
+      },
+      "NiceHashStatsHistory": {
+        "properties": {
+          "coin": {
+            "$ref": "#/components/schemas/CoinReference",
+            "description": "Coin or NiceHash entry associated with these results."
+          },
+          "min_date": {
+            "format": "date",
+            "title": "Min Date",
+            "type": "string",
+            "description": "Earliest available date."
+          },
+          "max_date": {
+            "format": "date",
+            "title": "Max Date",
+            "type": "string",
+            "description": "Latest available date."
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string",
+            "description": "Start date of the returned range after server clamping."
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string",
+            "description": "End date of the returned range after server clamping."
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/NiceHashStat"
+            },
+            "title": "Data",
+            "type": "array",
+            "description": "Daily observations in the returned range."
+          }
+        },
+        "required": [
+          "coin",
+          "min_date",
+          "max_date",
+          "start_date",
+          "end_date",
+          "data"
+        ],
+        "title": "NiceHashStatsHistory",
+        "type": "object",
+        "description": "Requested and available date ranges and daily statistics for a NiceHash entry."
+      }
+    },
+    "responses": {
+      "BusinessSubscriptionRequired": {
+        "description": "The API token is valid, but the account requires a Business subscription to access this endpoint.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                }
+              }
+            },
+            "example": {
+              "error": "business subscription required"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "API token missing or invalid. Both cases returned the same response on GET /algorithms.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                }
+              }
+            },
+            "example": {
+              "error": "unauthorized"
+            }
+          }
+        }
+      },
+      "RateLimitExceeded": {
+        "description": "Monthly rate limit exceeded",
+        "headers": {
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/X-RateLimit-Limit"
+          },
+          "X-RateLimit-Used": {
+            "$ref": "#/components/headers/X-RateLimit-Used"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/X-RateLimit-Remaining"
+          }
+        }
+      }
+    }
+  }
+}
