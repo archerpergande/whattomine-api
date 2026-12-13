@@ -67,6 +67,17 @@ Sending a business account exclusive request returns HTTP `402`.
 
 Exceeding the monthly request quota returns HTTP `429`.
 
+**Example status and headers** (illustrative values for an exhausted monthly quota):
+
+```http
+HTTP/1.1 429 Too Many Requests
+X-RateLimit-Limit: 10000
+X-RateLimit-Used: 10000
+X-RateLimit-Remaining: 0
+```
+
+The API documentation does not specify a response body for this status.
+
 ## Calculation Endpoint
 
 ### `GET /calculate`
