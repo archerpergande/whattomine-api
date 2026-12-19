@@ -1,0 +1,33 @@
+{
+  "name": "whattomine-openapi-backend-mock",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:packages": "npm run build --workspaces --if-present",
+    "build": "npm run build:packages && tsc -p tsconfig.json",
+    "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit",
+    "start": "npm run build && node dist/server.js",
+    "test": "npm run build && tsc -p tests/tsconfig.json && node --test packages/openapi/tests/openapi.js packages/stubs/tests/registry.js tests/tests.js"
+  },
+  "dependencies": {
+    "@whattomine/domain": "1.0.0",
+    "@whattomine/openapi": "1.0.0",
+    "@whattomine/stubs": "1.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.4",
+    "express": "5.3.0",
+    "reflect-metadata": "^0.2.2",
+    "routing-controllers": "^0.11.3"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "typescript": "~5.9.3"
+  },
+  "workspaces": [
+    "packages/domain",
+    "packages/stubs",
+    "packages/openapi"
+  ]
+}

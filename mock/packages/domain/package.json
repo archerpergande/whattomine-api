@@ -1,0 +1,9 @@
+{
+  "name": "@whattomine/domain",
+  "version": "1.0.0",
+  "private": true,
+  "types": "src/index.d.ts",
+  "files": [
+    "src"
+  ]
+}
