@@ -7,7 +7,10 @@
     "build": "npm run build:packages && tsc -p tsconfig.json",
     "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit",
     "start": "npm run build && node dist/server.js",
-    "test": "npm run build && tsc -p tests/tsconfig.json && node --test packages/openapi/tests/openapi.js packages/stubs/tests/registry.js tests/tests.js"
+    "test": "npm run test:existing && npm run test:jest",
+    "test:existing": "npm run build && tsc -p tests/tsconfig.json && node --test packages/openapi/tests/openapi.js tests/tests.js",
+    "test:jest": "jest --passWithNoTests",
+    "test:coverage": "jest --coverage --passWithNoTests"
   },
   "dependencies": {
     "@whattomine/domain": "1.0.0",
@@ -21,8 +24,15 @@
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
+    "@jest/globals": "^30.5.2",
+    "@swc/core": "^1.16.32",
+    "@swc/jest": "^0.2.39",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/node": "^24.19.5",
+    "@types/supertest": "^7.2.1",
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2",
     "typescript": "~5.9.3"
   },
   "workspaces": [

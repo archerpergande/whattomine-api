@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/registry.js"
+    "test": "jest --config ../../jest.config.cjs --testPathPatterns packages/stubs/tests"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

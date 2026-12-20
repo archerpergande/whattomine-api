@@ -1,0 +1,19 @@
+tests/
+  unit/
+    index.test.js
+    router.test.js
+    controller.test.js
+    service.test.js
+  resources/
+    base.resource.js
+    users.resource.js
+  integration/
+    users.api.test.js
+.husky/
+  pre-commit
+  pre-push
+.github/
+  workflows/
+    test.yml
+jest.config.js
+package.json

@@ -40,7 +40,7 @@ class Stub {
    * The caller supplies a method and route template. Matcher header
    * names are lowercase.
    * The caller transfers ownership of the matcher and response.
-   * Fixed responses have passed registration validation.
+   * Callers validate fixed responses at their input boundary when needed.
    */
   constructor({ method, path, match, respond }: StubDefinition) {
     this.method = method;
