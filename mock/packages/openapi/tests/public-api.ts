@@ -2,7 +2,7 @@ import { OpenAPIRequestParser, OpenAPIResponseGenerator, OpenAPIRequestValidator
 
 function exerciseContract(spec: OpenAPISpec) {
   const parser = new OpenAPIRequestParser(spec);
-  const request = parser.parse({ method: 'GET', path: '/gpus/42/history' });
+  const request = parser.parse({ method: 'GET', path: '/items/42' });
   const requests = new OpenAPIRequestValidator(spec);
   const responses = new OpenAPIResponseValidator(spec);
   requests.validateRequest(request);

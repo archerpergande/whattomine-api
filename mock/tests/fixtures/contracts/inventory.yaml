@@ -1,0 +1,11 @@
+openapi: 3.1.0
+info: { title: Inventory, version: '1' }
+paths:
+  /inventory:
+    get:
+      responses:
+        '200':
+          description: Inventory
+          content:
+            application/json:
+              example: []

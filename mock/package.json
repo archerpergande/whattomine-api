@@ -5,12 +5,18 @@
   "scripts": {
     "build:packages": "npm run build --workspaces --if-present",
     "build": "npm run build:packages && tsc -p tsconfig.json",
-    "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit",
+    "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit && npm run test:types",
     "start": "npm run build && node dist/server.js",
-    "test": "npm run test:existing && npm run test:jest",
-    "test:existing": "npm run build && tsc -p tests/tsconfig.json && node --test tests/tests.js",
-    "test:jest": "jest --passWithNoTests",
-    "test:coverage": "jest --coverage --passWithNoTests"
+    "test": "npm run test:jest && npm run test:e2e && npm run test:types",
+    "test:types": "tsc -p packages/openapi/tests/tsconfig.json",
+    "test:jest": "jest",
+    "test:unit": "jest --testPathPatterns tests/unit",
+    "test:integration": "jest --testPathPatterns tests/integration",
+    "test:packages": "jest --testPathPatterns packages/",
+    "test:e2e": "npm run build && jest --runInBand --testMatch \"<rootDir>/tests/e2e/**/*.e2e.js\"",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:coverage:server": "jest --coverage --coverageDirectory=coverage/server --collectCoverageFrom=src/**/*.ts --testPathPatterns tests/unit tests/integration"
   },
   "dependencies": {
     "@whattomine/domain": "1.0.0",
