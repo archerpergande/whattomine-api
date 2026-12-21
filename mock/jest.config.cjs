@@ -2,6 +2,10 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/**/*.test.[jt]s', '<rootDir>/**/*.spec.[jt]s'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+  // Compile the ESM reference parser and the backend's dynamic import to CommonJS.
+  transformIgnorePatterns: [
+    '/node_modules/(?!@apidevtools/json-schema-ref-parser/|openapi-backend/refparser\\.js$)',
+  ],
   transform: {
     '^.+\\.[jt]s$': ['@swc/jest', {
       jsc: {

@@ -8,7 +8,7 @@
     "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit",
     "start": "npm run build && node dist/server.js",
     "test": "npm run test:existing && npm run test:jest",
-    "test:existing": "npm run build && tsc -p tests/tsconfig.json && node --test packages/openapi/tests/openapi.js tests/tests.js",
+    "test:existing": "npm run build && tsc -p tests/tsconfig.json && node --test tests/tests.js",
     "test:jest": "jest --passWithNoTests",
     "test:coverage": "jest --coverage --passWithNoTests"
   },

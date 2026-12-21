@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/openapi.js"
+    "test": "jest --config ../../jest.config.cjs --testPathPatterns packages/openapi/tests"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

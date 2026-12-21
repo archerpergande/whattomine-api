@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: Inventory
+  version: '1'
+components:
+  securitySchemes:
+    QueryKey:
+      type: apiKey
+      in: query
+      name: access_key
+    HeaderKey:
+      type: apiKey
+      in: header
+      name: X-Access-Key
+security:
+  - QueryKey: []
+  - HeaderKey: []
+paths:
+  /inventory:
+    get:
+      operationId: listInventory
+      responses:
+        '200':
+          description: Inventory names
+          content:
+            application/json:
+              schema:
+                $ref: './names.yaml'
