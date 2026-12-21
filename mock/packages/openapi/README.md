@@ -41,4 +41,4 @@ Construct the validator with a loaded spec. It is ready to validate immediately.
 
 For an already parsed document, `createOpenAPISpecFromDocument(document)` checks its structure and initializes a spec from a copy. Use the file loader when references depend on the source file's directory.
 
-Run the package suite from the repository root with `npm --prefix mock3 test -w @whattomine/openapi`.
+Run the package suite from the repository root with `npm --prefix mock test -w @whattomine/openapi`. From this package directory, use `npm test`, `npm run test:watch`, `npm run test:coverage`, or `npm run test:types` for the public interface assertions.
