@@ -11,6 +11,7 @@
     "test:types": "npm run test:types --workspaces --if-present",
     "test:jest": "jest --config jest.projects.config.cjs",
     "test:server": "jest",
+    "test:docker": "jest --runInBand --testMatch \"<rootDir>/tests/docker/**/*.docker.js\"",
     "test:unit": "jest --testPathPatterns tests/unit",
     "test:integration": "jest --testPathPatterns tests/integration",
     "test:packages": "npm run test --workspaces --if-present",

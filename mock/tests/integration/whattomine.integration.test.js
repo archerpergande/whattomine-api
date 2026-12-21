@@ -1,45 +1,19 @@
 const request = require('supertest');
 const { createApp } = require('../../src/app');
-const { loadOpenApi } = require('../../src/loaders/openApiLoader');
+const { contractTests } = require('../helpers/contractTests');
 const { createTestApp } = require('../helpers/createTestApp');
 
-let document;
 let client;
 let server;
 
 beforeAll(async () => {
-  document = (await loadOpenApi()).document;
   server = await createApp();
   client = request(server.app);
 });
 
 afterAll(() => server?.close());
 
-test.each([
-  ['get', '/algorithms'],
-  ['get', '/asics'],
-  ['get', '/asics/{id}/history'],
-  ['get', '/calculate'],
-  ['post', '/calculate'],
-  ['get', '/coins'],
-  ['get', '/coins/{id}/stats_history'],
-  ['get', '/custom_asics'],
-  ['get', '/custom_gpus'],
-  ['get', '/gpus'],
-  ['get', '/gpus/{id}/history'],
-  ['get', '/nicehash/{id}/stats_history'],
-])('%s %s serves the documented JSON example', async (method, template) => {
-  const operation = document.paths[template][method];
-  const call = client[method](template.replace('{id}', '42')).query({ api_token: 'sample' });
-  if (operation.requestBody) call.send(operation.requestBody.content['application/json'].example);
-  const response = await call.expect(200).expect('Content-Type', /application\/json/);
-  expect(response.body).toEqual(operation.responses[200].content['application/json'].example);
-});
-
-test('rejects unknown query parameters and missing calculation bodies', async () => {
-  await client.get('/algorithms').query({ api_token: 'sample', extra: 'x' }).expect(400);
-  await client.post('/calculate').type('json').expect(400);
-});
+contractTests(() => client);
 
 test('invalid fees leave a one-use calculation stub available in strict mode', async () => {
   const strict = await createTestApp({ spec: undefined, strict: true });
