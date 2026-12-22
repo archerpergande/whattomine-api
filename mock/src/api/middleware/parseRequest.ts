@@ -5,7 +5,7 @@ import type { RequestLocals } from '../requestLocals';
 
 const readText = express.text({ type: () => true });
 
-export function parseRequest(parser: OpenAPIRequestParser) {
+export function parseRequest(parser?: OpenAPIRequestParser) {
   return (req: Request, res: Response<unknown, RequestLocals>, next: NextFunction) => {
     const headers: Record<string, string | string[]> = {};
     for (const [name, value] of Object.entries(req.headers)) {
@@ -31,7 +31,8 @@ export function parseRequest(parser: OpenAPIRequestParser) {
           body: req.body || undefined,
         };
 
-        res.locals.request = parser.parse(httpRequest);
+        if (parser) res.locals.request = parser.parse(httpRequest);
+        res.locals.httpRequest = httpRequest;
       } catch (parseError) {
         return next(parseError);
       }

@@ -25,19 +25,17 @@ test('reports available operations for an unknown route', () => {
   expect(service.list()).toEqual([]);
 });
 
-test('response validation is advisory and identifies the registered stub', () => {
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+test('rejects invalid responses before changing the registry', () => {
   validator.validateResponse.mockReturnValue({ ok: false, reason: 'Missing body' });
-  const id = service.register(stub);
+  expect(() => service.register(stub)).toThrow(expect.objectContaining({ status: 400, message: 'Missing body' }));
   expect(validator.validateResponse).toHaveBeenCalledWith(expect.objectContaining({ operation }), stub.respond.response);
-  expect(warn).toHaveBeenCalledWith('[mock] Invalid stub response', { id, operation, status: 200, reason: 'Missing body' });
-  expect(service.get(id)).toBe(stub);
+  expect(service.list()).toEqual([]);
 });
 
 test('pending reservations block reuse, release restores capacity and commit settles only once', () => {
   const fallback = service.register(stub);
   const id = service.register(stub, 1);
-  const best = () => service.findBest('GET', '/items', {});
+  const best = () => service.findBest({ method: 'GET', path: '/items' });
   expect(best()).toBe(id);
   const lease = service.acquire(id);
   expect(lease.isSettled()).toBe(false);
@@ -61,4 +59,16 @@ test('unlimited stubs survive repeated deliveries and late settlements cannot re
   pending.release();
   expect(service.list()).toEqual([]);
   expect(service.get(id)).toBeUndefined();
+});
+
+test('undocumented routes use the same availability checks without consulting the spec', () => {
+  const loose = new StubService(spec, undefined);
+  const id = loose.register(createStub('GET', '/external/{id}', stub.respond), 1);
+  const request = { method: 'GET', path: '/external/42' };
+  expect(loose.find(request)).toEqual([id]);
+  const lease = loose.acquire(id);
+  expect(loose.findBest(request)).toBeUndefined();
+  lease.release();
+  expect(loose.findBest(request)).toBe(id);
+  expect(spec.hasOperation).not.toHaveBeenCalled();
 });

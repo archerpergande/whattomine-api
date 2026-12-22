@@ -15,7 +15,7 @@ test('maps the registration body to a normalized stub and returns the public rep
   expect(controller.registerStub(input)).toEqual({ id: 'id' });
   const [stub, count] = service.register.mock.calls[0];
   expect(count).toBe(2);
-  expect(stub.matches('GET', input.path, { headers: { 'x-id': 'a' } })).toBe(true);
+  expect(stub.matches({ method: 'GET', path: '/items/1', headers: { 'x-id': 'a' } })).toBe(true);
   service.get.mockReturnValue(stub);
   expect(controller.getStub('id')).toEqual({
     id: 'id', method: 'GET', path: input.path, response: input.response, match: { headers: { 'x-id': 'a' } },

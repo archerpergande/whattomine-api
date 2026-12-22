@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
+import type { HttpRequest } from '@whattomine/domain';
 import type { StubMatch, StubResponse } from './types';
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -21,6 +22,19 @@ function countSpecificity(value: unknown): number {
   return Object.values(value).reduce<number>((total, child) => total + countSpecificity(child), 0);
 }
 
+function pathSegments(path: string) {
+  return path.replace(/\/+$/, '').split('/');
+}
+
+function decodeParam(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    // A malformed escape can still be matched as raw text.
+    return value;
+  }
+}
+
 export interface StubDefinition {
   readonly method: string;
   readonly path: string;
@@ -34,6 +48,8 @@ class Stub {
   readonly path: string;
   readonly specificity: number;
   readonly respond: StubResponse;
+  readonly parameterCount: number;
+  private readonly segments: { literal: string; param?: string }[];
   #match: StubMatch;
 
   /**
@@ -45,6 +61,10 @@ class Stub {
   constructor({ method, path, match, respond }: StubDefinition) {
     this.method = method;
     this.path = path;
+    this.segments = pathSegments(path).map(literal => ({
+      literal, param: /^\{([^{}]+)\}$/.exec(literal)?.[1],
+    }));
+    this.parameterCount = this.segments.filter(segment => segment.param).length;
     this.specificity = countSpecificity(match);
     this.#match = match;
     this.respond = respond;
@@ -54,11 +74,25 @@ class Stub {
     return structuredClone(this.#match);
   }
 
-  matches(method: string, path: string, request: unknown) {
-    if (this.method.toUpperCase() !== method.toUpperCase() || this.path !== path) return false;
-    return subset(this.#match, request);
-  }
+  matches(request: HttpRequest): boolean {
+    if (this.method.toUpperCase() !== request.method.toUpperCase()) return false;
+    const values = pathSegments(request.path);
+    if (values.length !== this.segments.length) return false;
 
+    const params: Record<string, string> = Object.create(null);
+    for (const [index, { literal, param }] of this.segments.entries()) {
+      const value = values[index];
+      if (param) {
+        if (!value) return false;
+        params[param] = decodeParam(value);
+      } else if (literal !== value) return false;
+    }
+
+    const headers = this.#match.headers && request.headers
+      ? Object.fromEntries(Object.entries(request.headers).map(([key, value]) => [key.toLowerCase(), value]))
+      : request.headers;
+    return subset(this.#match, { ...request, headers, params });
+  }
 }
 
 export { Stub };

@@ -5,7 +5,7 @@ jest.mock('../../src/app', () => ({ createApp: jest.fn() }));
 const originalExitCode = process.exitCode;
 beforeEach(() => {
   jest.useFakeTimers();
-  jest.replaceProperty(process, 'env', { ...process.env, PORT: '', HOST: '', MOCK_STRICT: 'false', MOCK_SPEC: 'test.yaml' });
+  jest.replaceProperty(process, 'env', { ...process.env, PORT: '', HOST: '', MOCK_VALIDATION: 'loose', MOCK_REQUIRE_STUB: 'true', MOCK_SPEC: 'test.yaml' });
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -36,7 +36,7 @@ async function start() {
 
 test.each([true, false])('shutdown closes pending writes and handles graceful completion=%s', async graceful => {
   const { app, close, server, terminate } = await start();
-  expect(createApp).toHaveBeenCalledWith({ spec: 'test.yaml', strict: false });
+  expect(createApp).toHaveBeenCalledWith({ spec: 'test.yaml', validation: 'loose', requireStub: true });
   expect(app.listen).toHaveBeenCalledWith(4012, '127.0.0.1', expect.any(Function));
   const listening = app.listen.mock.calls[0][2];
   listening();

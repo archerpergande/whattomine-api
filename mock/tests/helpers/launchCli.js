@@ -3,8 +3,8 @@ const { once } = require('node:events');
 const { createInterface } = require('node:readline');
 const path = require('node:path');
 
-async function launchCli({ spec, strict = false } = {}) {
-  const env = { ...process.env, HOST: '127.0.0.1', PORT: '0', MOCK_STRICT: String(strict) };
+async function launchCli({ spec, requireStub = false, validation = 'strict' } = {}) {
+  const env = { ...process.env, HOST: '127.0.0.1', PORT: '0', MOCK_VALIDATION: validation, MOCK_REQUIRE_STUB: String(requireStub) };
   if (spec) env.MOCK_SPEC = spec;
   else delete env.MOCK_SPEC;
 

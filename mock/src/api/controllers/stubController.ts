@@ -1,10 +1,12 @@
 import 'reflect-metadata';
+import { validateHeaderName, validateHeaderValue } from 'node:http';
 import { Type } from 'class-transformer';
 import { Allow, IsInt, IsObject, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
 import { Body, Delete, Get, HttpCode, JsonController, OnUndefined, Param, Post } from 'routing-controllers';
 import type { HttpResponse } from '@whattomine/domain';
 import { createStub, type StubMatch } from '@whattomine/stubs';
 import type { StubService } from '../../services/stubService';
+import { HttpError } from '../../httpError';
 
 class ResponseInput implements HttpResponse {
   @IsInt()
@@ -39,6 +41,7 @@ class RegisterStubBody {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
   count?: number;
 
 }
@@ -57,6 +60,18 @@ export class StubController {
   registerStub(
     @Body({ type: RegisterStubBody, required: true }) input: RegisterStubBody,
   ) {
+    // Header values must be writable by Node even when schema checks are disabled.
+    for (const [name, value] of Object.entries(input.response.headers ?? {})) {
+      try {
+        validateHeaderName(name);
+        for (const entry of Array.isArray(value) ? value : [value]) {
+          if (typeof entry !== 'string') throw new TypeError();
+          validateHeaderValue(name, entry);
+        }
+      } catch {
+        throw new HttpError(400, `Invalid response header: ${name}`);
+      }
+    }
     const stub = createStub(input.method, input.path, { response: input.response }, input.match);
     return { id: this.stubService.register(stub, input.count) };
   }

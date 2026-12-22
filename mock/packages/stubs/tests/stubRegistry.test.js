@@ -1,7 +1,7 @@
-const { StubRegistry } = require('../src');
+const { StubRegistry, createStub } = require('../src');
 
 function makeStub(specificity = 0, matches = true) {
-  return { specificity, matches: jest.fn().mockReturnValue(matches) };
+  return { parameterCount: 0, specificity, matches: jest.fn().mockReturnValue(matches) };
 }
 
 test('find filters stubs and ranks matches by specificity then recency without consuming them', () => {
@@ -13,17 +13,17 @@ test('find filters stubs and ranks matches by specificity then recency without c
   registry.register(makeStub(3, false));
   const request = { method: 'GET', path: '/op' };
 
-  expect(registry.find('GET', '/op', request)).toEqual([newer, older, fallback]);
-  expect(newerStub.matches).toHaveBeenCalledWith('GET', '/op', request);
-  expect(registry.findBest('GET', '/op', request)).toBe(newer);
-  expect(registry.findBest('GET', '/op', request)).toBe(newer);
+  expect(registry.find(request)).toEqual([newer, older, fallback]);
+  expect(newerStub.matches).toHaveBeenCalledWith(request);
+  expect(registry.findBest(request)).toBe(newer);
+  expect(registry.findBest(request)).toBe(newer);
 });
 
 test('findBest returns undefined when no stubs match', () => {
   const registry = new StubRegistry();
   registry.register(makeStub(0, false));
 
-  expect(registry.findBest('GET', '/op', {})).toBeUndefined();
+  expect(registry.findBest({ method: 'GET', path: '/op' })).toBeUndefined();
 });
 
 test('registrations have independent IDs and support get, remove and clear', () => {
@@ -35,11 +35,11 @@ test('registrations have independent IDs and support get, remove and clear', () 
 
   expect(first).not.toBe(second);
   expect(registry.get(first)).toBe(stub);
-  expect(registry.find('GET', '/op', request)).toEqual([second, first]);
+  expect(registry.find(request)).toEqual([second, first]);
   expect(registry.remove(second)).toBe(stub);
   expect(registry.remove(second)).toBeUndefined();
   expect(registry.get(second)).toBeUndefined();
-  expect(registry.findBest('GET', '/op', request)).toBe(first);
+  expect(registry.findBest(request)).toBe(first);
 
   registry.clear();
   expect(registry.get(first)).toBeUndefined();
@@ -66,4 +66,12 @@ test('ids lists current registrations', () => {
 
   registry.clear();
   expect(registry.ids()).toEqual([]);
+});
+
+test('a literal route precedes even a more constrained template', () => {
+  const registry = new StubRegistry();
+  const respond = { response: { status: 204 } };
+  const literal = registry.register(createStub('GET', '/items/latest', respond));
+  const template = registry.register(createStub('GET', '/items/{id}', respond, { params: { id: 'latest' } }));
+  expect(registry.find({ method: 'GET', path: '/items/latest' })).toEqual([literal, template]);
 });

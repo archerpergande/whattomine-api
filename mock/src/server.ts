@@ -1,7 +1,8 @@
 import { createApp } from './app';
+import { loadServerOptions } from './config';
 
 async function serve() {
-  const { app, close } = await createApp({ spec: process.env.MOCK_SPEC, strict: process.env.MOCK_STRICT === 'true' });
+  const { app, close } = await createApp(loadServerOptions(process.env));
   const port = Number(process.env.PORT || 4012);
   const host = process.env.HOST || '127.0.0.1';
 

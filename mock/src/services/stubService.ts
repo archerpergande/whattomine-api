@@ -37,36 +37,38 @@ export class StubService {
 
   constructor(
     private readonly spec: OpenAPISpec,
-    private readonly validator: OpenAPIResponseValidator,
+    private readonly validator: OpenAPIResponseValidator | undefined,
     private readonly registry: StubRegistry = new StubRegistry(),
   ) {}
 
   register(stub: Stub, count?: number): string {
     if (count !== undefined && (!Number.isSafeInteger(count) || count < 1))
       throw new RangeError('count must be a positive integer');
-    if (!this.spec.hasOperation(stub.method, stub.path)) {
-      throw new HttpError(400, 'Unknown route', this.spec.operations);
+    if (this.validator) {
+      if (!this.spec.hasOperation(stub.method, stub.path)) {
+        throw new HttpError(400, 'Unknown route', this.spec.operations);
+      }
+      const operation = this.spec.getOperation(stub.method, stub.path);
+      const request = new OpenAPIRequest({ method: stub.method, path: stub.path }, operation, {});
+      const report = this.validator.validateResponse(request, stub.respond.response);
+      if (!report.ok) throw new HttpError(400, report.reason);
+    } else if (!stub.method.trim() || !stub.path.startsWith('/') || /^\/_mock(?:\/|$)/i.test(stub.path)) {
+      throw new HttpError(400, 'Expected a method and a path outside /_mock');
     }
-    const operation = this.spec.getOperation(stub.method, stub.path);
-    const request = new OpenAPIRequest({ method: stub.method, path: stub.path }, operation, {});
     const id = this.registry.register(stub);
     this.lifetimes.set(id, { remaining: count, pending: 0 });
-    const report = this.validator.validateResponse(request, stub.respond.response);
-    if (!report.ok) {
-      console.warn('[mock] Invalid stub response', { id, operation, status: stub.respond.response.status, reason: report.reason });
-    }
     return id;
   }
 
-  find(method: string, path: string, request: HttpRequest): string[] {
-    return this.registry.find(method, path, request).filter(id => {
+  find(request: HttpRequest): string[] {
+    return this.registry.find(request).filter(id => {
       const lifetime = this.lifetimes.get(id);
       return lifetime !== undefined && (lifetime.remaining === undefined || lifetime.pending < lifetime.remaining);
     });
   }
 
-  findBest(method: string, path: string, request: HttpRequest): string | undefined {
-    return this.find(method, path, request)[0];
+  findBest(request: HttpRequest): string | undefined {
+    return this.find(request)[0];
   }
 
   get(id: string): Stub | undefined {

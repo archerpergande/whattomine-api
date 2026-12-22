@@ -7,6 +7,17 @@ const stubs = stubResource(client);
 
 contractTests(() => client);
 
+test('production settings isolate loose required stubs from the default strict server', async () => {
+  const loose = request('http://mock-test-loose:4012');
+  const custom = { method: 'PATCH', path: '/custom/{id}', count: 1, response: { status: 202 } };
+  await stubs.create(custom).timeout(4000).expect(400);
+  await stubResource(loose).create(custom).timeout(4000).expect(201);
+  await loose.patch('/custom/42').timeout(4000).expect(202);
+  await loose.patch('/custom/42').timeout(4000).expect(404);
+  await loose.get('/algorithms?unknown=x').timeout(4000).expect(404);
+  await client.get('/algorithms?unknown=x').timeout(4000).expect(400);
+}, 30000);
+
 test('the production server is healthy', async () => {
   await client.get('/_mock/health').timeout(4000).expect(200, { status: 'ok' });
 });

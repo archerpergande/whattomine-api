@@ -15,3 +15,11 @@ test.each([{ status: 204 }, undefined])('dispatches %p or falls through on a mis
     expect(next).toHaveBeenCalledWith();
   }
 });
+
+test('propagates unexpected parser errors instead of reporting a missing stub', async () => {
+  const error = new Error('router unavailable');
+  const parser = { parse: jest.fn(() => { throw error; }) };
+  const dispatch = dispatchOpenApiResponse({}, {}, parser);
+  const res = { locals: { httpRequest: { method: 'GET', path: '/items' } } };
+  await expect(dispatch({}, res, jest.fn())).rejects.toBe(error);
+});

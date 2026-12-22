@@ -4,28 +4,28 @@ function setup({ body, headers, content } = {}) {
   const operation = { method: 'post', path: '/items/{id}', requestBody: content && { content } };
   const httpRequest = { method: 'POST', path: '/items/1', headers, body };
   const request = { operation, httpRequest, params: { id: '1' } };
-  const res = { locals: { request } };
-  const router = { parseRequest: jest.fn(() => ({ requestBody: { parsed: true } })) };
+  const res = { locals: { httpRequest, request } };
   const stubs = { find: jest.fn(() => []), acquire: jest.fn() };
   const sender = { sendAndWait: jest.fn() };
   const next = jest.fn();
-  const run = () => dispatchStub(stubs, sender, { backend: { router } })({}, res, next);
-  return { run, router, stubs, sender, next, res };
+  const run = () => dispatchStub(stubs, sender)({}, res, next);
+  return { run, stubs, sender, next, res };
 }
 
 test.each([
-  [{ body: { parsed: true } }, false],
-  [{ body: 'raw', content: { 'text/plain': {} } }, false],
-  [{ body: '{}', headers: { 'Content-Type': ['Application/Problem+JSON; charset=utf-8'] } }, true],
-  [{ body: '{}', headers: { 'content-type': 'application/json' } }, true],
-  [{ body: '{}' }, true],
-])('matches the parsed request and falls through when no stub matches %p', async (input, decode) => {
-  const { run, router, stubs, next } = setup(input);
+  [{ body: { parsed: true } }, { parsed: true }],
+  [{ body: '42', content: { 'text/plain': {} } }, '42'],
+  [{ body: '{}', headers: { 'Content-Type': ['Application/Problem+JSON; charset=utf-8'] } }, {}],
+  [{ body: 'false', headers: { 'content-type': 'application/json' } }, false],
+  [{ body: '{"value":1}' }, { value: 1 }],
+  [{ body: '{bad' }, '{bad'],
+])('passes a concrete request to the registry for %p', async (input, expectedBody) => {
+  const { run, stubs, next, res } = setup(input);
   await run();
-  expect(router.parseRequest).toHaveBeenCalledTimes(decode ? 1 : 0);
-  expect(stubs.find).toHaveBeenCalledWith('post', '/items/{id}', expect.objectContaining({
-    params: { id: '1' }, body: decode ? { parsed: true } : input.body,
-  }));
+  expect(stubs.find).toHaveBeenCalledWith({
+    method: 'POST', path: '/items/1', headers: input.headers, body: expectedBody,
+  });
+  expect(res.locals.httpRequest.body).toBe(input.body);
   expect(next).toHaveBeenCalledWith();
 });
 

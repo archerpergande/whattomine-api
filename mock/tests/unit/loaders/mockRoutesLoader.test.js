@@ -1,5 +1,5 @@
 const { loadMockRoutes } = require('../../../src/loaders/mockRoutesLoader');
-const { noMockResponse } = require('../../../src/api/middleware/noMockResponse');
+const { missingStub, noMockResponse } = require('../../../src/api/middleware/noMockResponse');
 
 jest.mock('../../../src/api/middleware/parseRequest', () => ({ parseRequest: () => 'parse' }));
 jest.mock('../../../src/api/middleware/validateRequest', () => ({ validateRequest: () => 'validate' }));
@@ -7,10 +7,13 @@ jest.mock('../../../src/api/middleware/dispatchStub', () => ({ dispatchStub: () 
 jest.mock('../../../src/api/middleware/dispatchOpenApiResponse', () => ({ dispatchOpenApiResponse: () => 'generate' }));
 jest.mock('../../../src/api/middleware/errorHandler', () => ({ createErrorHandler: () => 'error' }));
 
-test.each([true, false])('routes in priority order for strict=%s', strict => {
+test.each([
+  ['strict', true, ['validate', 'stub', missingStub]],
+  ['strict', false, ['validate', 'stub', 'generate', noMockResponse]],
+  ['loose', true, ['stub', missingStub]],
+  ['loose', false, ['stub', 'generate', noMockResponse]],
+])('routes in order for %s validation and requireStub=%s', (validation, requireStub, handlers) => {
   const app = { use: jest.fn() };
-  loadMockRoutes(app, {}, {}, {}, strict);
-  expect(app.use.mock.calls.map(([handler]) => handler)).toEqual([
-    'parse', 'validate', 'stub', ...(strict ? [] : ['generate']), noMockResponse, 'error',
-  ]);
+  loadMockRoutes(app, {}, {}, {}, { validation, requireStub });
+  expect(app.use.mock.calls.map(([handler]) => handler)).toEqual(['parse', ...handlers, 'error']);
 });

@@ -6,7 +6,7 @@
     "build:packages": "npm run build --workspaces --if-present",
     "build": "npm run build:packages && tsc -p tsconfig.json",
     "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit && npm run test:types",
-    "start": "npm run build && node dist/server.js",
+    "start": "npm run build && node --env-file-if-exists=.env dist/server.js",
     "test": "npm run test:packages && npm run test:server && npm run test:e2e && npm run test:types",
     "test:types": "npm run test:types --workspaces --if-present",
     "test:jest": "jest --config jest.projects.config.cjs",

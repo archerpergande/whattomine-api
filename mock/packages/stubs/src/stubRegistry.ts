@@ -12,17 +12,17 @@ class StubRegistry {
     return id;
   }
 
-  find(method: string, path: string, request: HttpRequest): string[] {
+  find(request: HttpRequest): string[] {
     return Array.from(this.stubs.entries())
-      .filter(([, stub]) => stub.matches(method, path, request))
+      .filter(([, stub]) => stub.matches(request))
       // Reverse registration order first so equal specificity favors newer stubs.
       .reverse()
-      .sort(([, a], [, b]) => b.specificity - a.specificity)
+      .sort(([, a], [, b]) => a.parameterCount - b.parameterCount || b.specificity - a.specificity)
       .map(([id]) => id);
   }
 
-  findBest(method: string, path: string, request: HttpRequest): string | undefined {
-    return this.find(method, path, request)[0];
+  findBest(request: HttpRequest): string | undefined {
+    return this.find(request)[0];
   }
 
   get(id: string): Stub | undefined {

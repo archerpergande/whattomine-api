@@ -17,6 +17,9 @@ x-server: &server
 services:
   mock:
     <<: *server
+    environment:
+      MOCK_VALIDATION: "${MOCK_VALIDATION-strict}"
+      MOCK_REQUIRE_STUB: "${MOCK_REQUIRE_STUB-${MOCK_STRICT-false}}"
     ports:
       - "127.0.0.1:${MOCK_PORT:-4012}:4012"
 
@@ -35,10 +38,19 @@ services:
     <<: *server
     profiles: [docker-test]
 
+  mock-test-loose:
+    <<: *server
+    profiles: [docker-test]
+    environment:
+      MOCK_VALIDATION: loose
+      MOCK_REQUIRE_STUB: "true"
+
   test-docker:
     profiles: [docker-test]
     build: *test-build
     depends_on:
       mock-test:
+        condition: service_healthy
+      mock-test-loose:
         condition: service_healthy
     command: ["npm", "run", "test:docker"]
