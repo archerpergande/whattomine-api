@@ -1,0 +1,27 @@
+{
+  "name": "@whattomine/openapi",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:types": "npm run build && tsc -p tests/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "~5.9.3"
+  },
+  "dependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@whattomine/domain": "1.0.0",
+    "openapi-backend": "5.26.1",
+    "openapi-types": "^12.1.3"
+  }
+}
